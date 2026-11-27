@@ -592,7 +592,13 @@ final class RecordingShortcutModeHandler {
                 clearPendingDoubleTap(for: action)
                 break
             }
-            if pressDuration < 0 || pressDuration > doubleTapThreshold {
+            // Double-tap starts a recording; a single tap stops it.
+            if isRecorderVisible() && recordingState() == .recording {
+                logDecision(action, phase: "up", result: "single-tap-stop", detail: "mode=doubleTap")
+                pendingDoubleTapReleaseTimes.removeValue(forKey: action)
+                isHandsFreeRecording = false
+                await toggleRecorderPanel(modeId)
+            } else if pressDuration < 0 || pressDuration > doubleTapThreshold {
                 logDecision(action, phase: "up", result: "ignored-tap-duration", detail: "duration=\(String(format: "%.3f", pressDuration))")
                 pendingDoubleTapReleaseTimes.removeValue(forKey: action)
             } else if let firstRelease = pendingDoubleTapReleaseTimes.removeValue(forKey: action),
