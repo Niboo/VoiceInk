@@ -136,6 +136,7 @@ private final class ShortcutMonitorWorker: @unchecked Sendable {
         var modifierFlagsAtPress: NSEvent.ModifierFlags = []
     }
 
+    private static let globeKeyCode: UInt16 = 179
     private var shortcuts: [ShortcutAction: ShortcutState] = [:]
     private var pressedKeyCodes = Set<UInt16>()
     private var suppressedMouseButtons = Set<UInt16>()
@@ -504,6 +505,14 @@ private final class ShortcutMonitorWorker: @unchecked Sendable {
         eventTime: TimeInterval,
         isAutoRepeat: Bool
     ) -> Bool {
+        // The globe/Fn key also sends a key event (code 179) next to its flagsChanged event.
+        // Treating it as a regular key cancels Fn shortcuts, including double-tap.
+        if (kind == .keyDown || kind == .keyUp), inputCode == Self.globeKeyCode,
+            !shortcuts.values.contains(where: { $0.shortcut.kind == .key && $0.shortcut.keyCode == inputCode })
+        {
+            return false
+        }
+
         var shouldSuppress: Bool
         switch kind {
         case .mouseDragged:
